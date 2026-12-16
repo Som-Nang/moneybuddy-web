@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Sign in with Telegram | Money Buddy</title>
+    <style>
+      body {
+        max-width: 32rem;
+        margin: 20vh auto 0;
+        padding: 0 1.5rem;
+        font-family: system-ui, sans-serif;
+        line-height: 1.5;
+        text-align: center;
+      }
+      a {
+        display: inline-block;
+        padding: 0.75rem;
+      }
+      [hidden] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Telegram login bridge (AUTH-1, DESIGN §4.1). The app opens this page in a browser. -->
+    <main>
+      <h1>Sign in with Telegram</h1>
+      <p id="status">Use your Telegram account to sign in to Money Buddy.</p>
+      <div id="widget"></div>
+      <p><a id="return" hidden>Return to Money Buddy</a></p>
+    </main>
+    <script>
+      // Set both in M1-T27 (docs/RUNBOOK.md). Neither is a secret.
+      const BOT_USERNAME = ''; // without @
+      const PROJECTS = []; // the Supabase project refs of dev and prod
+
+      const status = document.getElementById('status');
+      const params = new URLSearchParams(location.search);
+      const project = params.get('project');
+      const challenge = params.get('challenge');
+
+      // Telegram calls this after a successful login. The server checks the login and returns a
+      // one-time code, which only the app that started the login can use.
+      window.onTelegramAuth = async (user) => {
+        document.getElementById('widget').hidden = true;
+        status.textContent = 'Signing you in…';
+        try {
+          const telegram = Object.fromEntries(
+            Object.entries(user).map(([name, value]) => [name, String(value)]),
+          );
+          const response = await fetch(
+            `https://${project}.supabase.co/functions/v1/auth-telegram`,
+            {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ telegram, challenge }),
+            },
+          );
+          if (!response.ok) throw new Error(`Status ${response.status}`);
+          const { code } = await response.json();
+
+          const url = `moneybuddy://auth/telegram?${new URLSearchParams({ code })}`;
+          // Some browsers only open an app from a tap, so always offer the link too.
+          const link = document.getElementById('return');
+          link.href = url;
+          link.hidden = false;
+          status.textContent = 'You are signed in. Return to the app to continue.';
+          location.href = url;
+        } catch {
+          status.textContent = 'Could not sign you in. Close this page and try again in the app.';
+        }
+      };
+
+      if (!BOT_USERNAME) {
+        status.textContent = 'Telegram sign-in is coming soon.';
+      } else if (!PROJECTS.includes(project) || !/^[0-9a-f]{64}$/.test(challenge)) {
+        // Only our own projects: a login must never be sent to an address taken from a link.
+        status.textContent = 'Open Money Buddy and choose "Continue with Telegram".';
+      } else {
+        const script = document.createElement('script');
+        script.src = 'https://telegram.org/js/telegram-widget.js?22';
+        script.async = true;
+        script.dataset.telegramLogin = BOT_USERNAME;
+        script.dataset.size = 'large';
+        script.dataset.onauth = 'onTelegramAuth(user)';
+        script.onerror = () => {
+          status.textContent =
+            'Could not load Telegram. Check your connection and reload the page.';
+        };
+        document.getElementById('widget').append(script);
+      }
+    </script>
+  </body>
+</html>

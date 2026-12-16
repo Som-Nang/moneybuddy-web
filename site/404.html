@@ -1,0 +1,51 @@
+<!doctype html>
+<!--
+  GitHub Pages has no dynamic routes, so it serves this page for /join/<code> (INV-2, DESIGN §4.6).
+  It only shows the code for now. Opening the app and the store buttons come in M2.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Money Buddy</title>
+    <style>
+      body {
+        max-width: 32rem;
+        margin: 20vh auto 0;
+        padding: 0 1.5rem;
+        font-family: system-ui, sans-serif;
+        line-height: 1.5;
+        text-align: center;
+      }
+      #code {
+        font:
+          700 2.5rem ui-monospace,
+          monospace;
+        letter-spacing: 0.1em;
+        user-select: all;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="not-found">
+      <h1>Page not found</h1>
+      <p>Check the link and try again.</p>
+    </main>
+    <main id="invite" hidden>
+      <h1>Join a group on Money Buddy</h1>
+      <p>Your invite code is:</p>
+      <p id="code"></p>
+      <p>Keep this code. You can enter it in the app to join the group.</p>
+    </main>
+    <script>
+      // Matches /join/<code> with or without the /moneybuddy-web prefix. Codes are 8 characters.
+      const match = location.pathname.match(/\/join\/([a-z0-9]{8})\/?$/i);
+      if (match) {
+        document.getElementById('code').textContent = match[1].toUpperCase();
+        document.getElementById('invite').hidden = false;
+        document.getElementById('not-found').hidden = true;
+      }
+    </script>
+  </body>
+</html>
