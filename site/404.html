@@ -1,29 +1,67 @@
 <!doctype html>
 <!--
-  GitHub Pages has no dynamic routes, so it serves this page for /join/<code> (INV-2, DESIGN §4.6).
-  It only shows the code for now. Opening the app and the store buttons come in M2.
+  GitHub Pages has no dynamic routes, so it serves this page for /join/<code> (INV-2, DESIGN §4.6 in
+  the app's repo). Store buttons come when the app is in the stores.
 -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
+    <meta property="og:title" content="Money Buddy" />
+    <meta
+      property="og:description"
+      content="Track your spending and save towards goals, alone or with friends."
+    />
     <title>Money Buddy</title>
     <style>
       body {
         max-width: 32rem;
-        margin: 20vh auto 0;
+        margin: 10vh auto 2rem;
         padding: 0 1.5rem;
         font-family: system-ui, sans-serif;
         line-height: 1.5;
         text-align: center;
+        color: #16231e;
+        background: #fff;
       }
       #code {
+        margin: 0 0 1.5rem;
         font:
           700 2.5rem ui-monospace,
           monospace;
         letter-spacing: 0.1em;
         user-select: all;
+      }
+      #open,
+      #copy {
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 3rem;
+        margin: 0.75rem 0;
+        padding: 0.75rem 1.5rem;
+        border: 1px solid #0f6b4f;
+        border-radius: 0.75rem;
+        font: 600 1rem system-ui, sans-serif;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      #open {
+        color: #fff;
+        background: #0f6b4f;
+      }
+      #copy {
+        color: #0f6b4f;
+        background: #fff;
+      }
+      #copied {
+        min-height: 1.5rem;
+        overflow-wrap: anywhere;
+        user-select: text;
+      }
+      [hidden] {
+        display: none;
       }
     </style>
   </head>
@@ -36,13 +74,35 @@
       <h1>Join a group on Money Buddy</h1>
       <p>Your invite code is:</p>
       <p id="code"></p>
-      <p>Keep this code. You can enter it in the app to join the group.</p>
+      <a id="open">Open Money Buddy</a>
+      <button id="copy" type="button">Copy invite link</button>
+      <p id="copied" role="status"></p>
+      <p>
+        Money Buddy isn't in the app stores yet. If you don't have the app, copy the link now. When
+        you sign in to the app for the first time, it can find the link for you.
+      </p>
+      <p>You can also enter the code in the app: open Goals, then "Join with code".</p>
     </main>
     <script>
-      // Matches /join/<code> with or without the /moneybuddy-web prefix. Codes are 8 characters.
-      const match = location.pathname.match(/\/join\/([a-z0-9]{8})\/?$/i);
+      // Matches /join/<code>. Codes are 8 characters of base32 without I, L, O and U.
+      const match = location.pathname.match(/\/join\/([0-9a-hjkmnp-tv-z]{8})\/?$/i);
       if (match) {
-        document.getElementById('code').textContent = match[1].toUpperCase();
+        const code = match[1].toUpperCase();
+        // The app looks for exactly this address on the clipboard.
+        const link = `https://som-nang.github.io/moneybuddy-web/join/${code}`;
+
+        document.getElementById('code').textContent = code;
+        // Only a tap opens the app. Without the app, an automatic try shows an error on iPhones.
+        document.getElementById('open').href = `moneybuddy://join/${code}`;
+        document.getElementById('copy').addEventListener('click', async () => {
+          const copied = document.getElementById('copied');
+          try {
+            await navigator.clipboard.writeText(link);
+            copied.textContent = 'Link copied.';
+          } catch {
+            copied.textContent = `Could not copy. Select this link and copy it: ${link}`;
+          }
+        });
         document.getElementById('invite').hidden = false;
         document.getElementById('not-found').hidden = true;
       }
